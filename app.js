@@ -7,7 +7,7 @@
 // render.com address of the back end (includes the student number).
 const API_URL = (location.hostname === "localhost" || location.hostname === "127.0.0.1")
     ? "http://localhost:3000"
-    : "https://m01039431-after-school.onrender.com";
+    : "https://m01039431-after-school-cw.onrender.com";
 
 const { createApp } = Vue;
 
