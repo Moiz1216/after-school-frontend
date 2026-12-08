@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>After-School Lessons</title>
+
+    <!-- CSS libraries (allowed): Bootstrap 5 and Font Awesome 4.7 icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Vue.js 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+</head>
+<body>
+
+<div id="app" class="container py-4">
+
+    <!-- ===== Header (always visible) ===== -->
+    <header class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 m-0"><i class="fa fa-graduation-cap"></i> {{ sitename }}</h1>
+
+        <!-- Cart button: only enabled when the cart has something (or when we are on the cart page) -->
+        <button class="btn btn-primary" v-on:click="toggleCart" v-bind:disabled="cart.length === 0 && showLessons">
+            <i class="fa" v-bind:class="showLessons ? 'fa-shopping-cart' : 'fa-arrow-left'"></i>
+            {{ showLessons ? 'Cart (' + cart.length + ')' : 'Back to lessons' }}
+        </button>
+    </header>
+
+    <!-- ===================== LESSONS PAGE ===================== -->
+    <div v-if="showLessons">
+
+        <!-- Search, teacher and sort controls -->
+        <div class="row g-3 mb-4 controls">
+            <div class="col-md-4">
+                <label class="form-label">Search</label>
+                <input class="form-control" v-model="searchText" v-on:input="searchLessons"
+                       placeholder="e.g. maths, hendon, 100">
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Teacher</label>
+                <select class="form-select" v-model="selectedTeacher" v-on:change="loadTeacherLessons">
+                    <option value="">All teachers</option>
+                    <option v-for="teacher in teachers" v-bind:value="teacher._id">
+                        {{ teacher.firstName }} {{ teacher.lastName }}
+                    </option>
+                </select>
+            </div>
+
+            <div class="col-md-3">
+                <label class="form-label">Sort by</label>
+                <select class="form-select" v-model="sortAttribute">
+                    <option value="topic">Subject</option>
+                    <option value="location">Location</option>
+                    <option value="price">Price</option>
+                    <option value="space">Spaces</option>
+                </select>
+            </div>
+
+            <div class="col-md-2">
+                <label class="form-label">Order</label>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" id="asc" value="asc" v-model="sortOrder">
+                    <label class="form-check-label" for="asc">Ascending</label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" id="desc" value="desc" v-model="sortOrder">
+                    <label class="form-check-label" for="desc">Descending</label>
+                </div>
+            </div>
+        </div>
+
+        <p v-if="errorMessage" class="alert alert-danger">{{ errorMessage }}</p>
+        <p v-if="sortedLessons.length === 0 && !errorMessage">No lessons found.</p>
+
+        <!-- Lesson list (v-for) -->
+        <div class="row g-4">
+            <div class="col-sm-6 col-lg-4" v-for="lesson in sortedLessons" v-bind:key="lesson._id">
+                <div class="card h-100 shadow-sm">
+                    <img class="card-img-top" v-bind:src="imageUrl(lesson)" v-bind:alt="lesson.topic">
+                    <div class="card-body">
+                        <h2 class="h5 card-title">
+                            <i class="fa" v-bind:class="lesson.icon"></i> {{ lesson.topic }}
+                        </h2>
+                        <p class="mb-1"><b>Location:</b> {{ lesson.location }}</p>
+                        <p class="mb-1"><b>Price:</b> £{{ lesson.price }}</p>
+                        <p class="mb-1"><b>Spaces:</b> {{ spacesLeft(lesson) }}</p>
+                        <p class="mb-3 text-muted small" v-if="teacherName(lesson)">
+                            <i class="fa fa-user"></i> {{ teacherName(lesson) }}
+                        </p>
+
+                        <!-- Always visible, disabled when no spaces left -->
+                        <button class="btn btn-success w-100" v-on:click="addToCart(lesson)"
+                                v-bind:disabled="spacesLeft(lesson) === 0">
+                            <i class="fa fa-cart-plus"></i> Add to Cart
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== CART PAGE ===================== -->
+    <div v-else>
+        <h2 class="h4 mb-3">Shopping Cart</h2>
+
+        <!-- Order confirmation message -->
+        <p v-if="orderMessage" class="alert alert-success">{{ orderMessage }}</p>
+
+        <p v-if="cart.length === 0 && !orderMessage">Your cart is empty.</p>
+
+        <!-- Every lesson in the cart, with a Remove button -->
+        <ul class="list-group mb-4" v-if="cart.length > 0">
+            <li class="list-group-item d-flex justify-content-between align-items-center"
+                v-for="(lesson, index) in cart">
+                <span>
+                    <i class="fa" v-bind:class="lesson.icon"></i>
+                    <b>{{ lesson.topic }}</b> - {{ lesson.location }} - £{{ lesson.price }}
+                </span>
+                <button class="btn btn-sm btn-outline-danger" v-on:click="removeFromCart(index)">
+                    <i class="fa fa-trash"></i> Remove
+                </button>
+            </li>
+            <li class="list-group-item text-end"><b>Total: £{{ cartTotal }}</b></li>
+        </ul>
+
+        <!-- Checkout form (part of the cart page) -->
+        <div class="card p-3" v-if="cart.length > 0">
+            <h3 class="h5">Checkout</h3>
+
+            <div class="mb-3">
+                <label class="form-label">Name (letters only)</label>
+                <input class="form-control" v-model="order.name"
+                       v-bind:class="{ 'is-invalid': order.name !== '' && !nameIsValid }">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Phone (numbers only)</label>
+                <input class="form-control" v-model="order.phone"
+                       v-bind:class="{ 'is-invalid': order.phone !== '' && !phoneIsValid }">
+            </div>
+
+            <!-- Always visible, only enabled when name and phone are valid -->
+            <button class="btn btn-primary" v-on:click="checkout" v-bind:disabled="!canCheckout">
+                <i class="fa fa-check"></i> Checkout
+            </button>
+        </div>
+    </div>
+
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
