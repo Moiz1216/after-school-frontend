@@ -22,14 +22,14 @@
         <h1 class="h3 m-0"><i class="fa fa-graduation-cap"></i> {{ sitename }}</h1>
 
         <!-- Cart button: only enabled when the cart has something (or when we are on the cart page) -->
-        <button class="btn btn-primary" v-on:click="toggleCart" v-bind:disabled="cart.length === 0 && showLessons">
-            <i class="fa" v-bind:class="showLessons ? 'fa-shopping-cart' : 'fa-arrow-left'"></i>
-            {{ showLessons ? 'Cart (' + cart.length + ')' : 'Back to lessons' }}
+        <button class="btn btn-primary" v-on:click="toggleCart" v-bind:disabled="cart.length === 0 && showCart === false">
+            <i class="fa" v-bind:class="showCart ? 'fa-arrow-left' : 'fa-shopping-cart'"></i>
+            {{ showCart ? 'Back to lessons' : 'Cart (' + cart.length + ')' }}
         </button>
     </header>
 
     <!-- ===================== LESSONS PAGE ===================== -->
-    <div v-if="showLessons">
+    <div v-if="showCart === false">
 
         <!-- Search, teacher and sort controls -->
         <div class="row g-3 mb-4 controls">
@@ -51,7 +51,7 @@
 
             <div class="col-md-3">
                 <label class="form-label">Sort by</label>
-                <select class="form-select" v-model="sortAttribute">
+                <select class="form-select" v-model="sortBy">
                     <option value="topic">Subject</option>
                     <option value="location">Location</option>
                     <option value="price">Price</option>
