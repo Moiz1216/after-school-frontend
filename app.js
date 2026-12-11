@@ -15,8 +15,8 @@ const app = createApp({
             lessons: [],          // lessons shown on the page (from the server)
             teachers: [],         // all teachers (from the server)
             cart: [],             // one entry per space added to the cart
-            showLessons: true,    // true = lessons page, false = cart page
-            sortAttribute: "topic",
+            showCart: false,      // false = lessons page, true = cart page
+            sortBy: "topic",
             sortOrder: "asc",
             searchText: "",
             selectedTeacher: "",
@@ -35,14 +35,14 @@ const app = createApp({
     computed: {
         // Sorts a COPY of the lessons by the chosen attribute and order
         sortedLessons() {
-            let attribute = this.sortAttribute;
+            let attribute = this.sortBy;
             let direction = this.sortOrder === "asc" ? 1 : -1;
-            let vm = this;
 
-            return this.lessons.slice().sort(function (a, b) {
+
+            return this.lessons.slice().sort((a, b) => {
                 // for "space" we sort by the spaces that are left right now
-                let valueA = attribute === "space" ? vm.spacesLeft(a) : a[attribute];
-                let valueB = attribute === "space" ? vm.spacesLeft(b) : b[attribute];
+                let valueA = attribute === "space" ? this.spacesLeft(a) : a[attribute];
+                let valueB = attribute === "space" ? this.spacesLeft(b) : b[attribute];
 
                 if (valueA > valueB) return 1 * direction;
                 if (valueA < valueB) return -1 * direction;
@@ -77,7 +77,7 @@ const app = createApp({
         // ---------- fetch: GET all lessons ----------
         getLessons() {
             fetch(API_URL + "/lessons")
-                .then(function (response) {
+                .then((response) => {
                     return response.json();
                 })
                 .then((data) => {
@@ -96,13 +96,13 @@ const app = createApp({
             let url = API_URL + "/search?q=" + encodeURIComponent(this.searchText);
 
             fetch(url)
-                .then(function (response) {
+                .then((response) => {
                     return response.json();
                 })
                 .then((data) => {
                     this.lessons = data;
                 })
-                .catch(function (error) {
+                .catch((error) => {
                     console.log(error);
                 });
         },
@@ -110,13 +110,13 @@ const app = createApp({
         // ---------- fetch: GET all teachers ----------
         getTeachers() {
             fetch(API_URL + "/teachers")
-                .then(function (response) {
+                .then((response) => {
                     return response.json();
                 })
                 .then((data) => {
                     this.teachers = data;
                 })
-                .catch(function (error) {
+                .catch((error) => {
                     console.log(error);
                 });
         },
@@ -132,13 +132,13 @@ const app = createApp({
             }
 
             fetch(API_URL + "/teachers/" + this.selectedTeacher + "/lessons")
-                .then(function (response) {
+                .then((response) => {
                     return response.json();
                 })
                 .then((data) => {
                     this.lessons = data;
                 })
-                .catch(function (error) {
+                .catch((error) => {
                     console.log(error);
                 });
         },
@@ -190,7 +190,7 @@ const app = createApp({
 
         // Switch between the lessons page and the cart page
         toggleCart() {
-            this.showLessons = !this.showLessons;
+            this.showCart = !this.showCart;
         },
 
         // ---------- fetch: POST the order, then PUT the new spaces ----------
@@ -199,7 +199,7 @@ const app = createApp({
             let items = [];
             for (let i = 0; i < this.cart.length; i++) {
                 let lesson = this.cart[i];
-                let found = items.find(function (item) {
+                let found = items.find((item) => {
                     return item.lessonId === lesson._id;
                 });
                 if (found) {
@@ -213,9 +213,9 @@ const app = createApp({
             let newOrder = {
                 name: this.order.name,
                 phone: this.order.phone,
-                lessonIDs: items.map(function (item) { return item.lessonId; }),
+                lessonIDs: items.map((item) => item.lessonId),
                 spaces: this.cart.length,
-                lessons: items.map(function (item) {
+                lessons: items.map((item) => {
                     return { lessonId: item.lessonId, topic: item.topic, spaces: item.spaces };
                 })
             };
@@ -226,7 +226,7 @@ const app = createApp({
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify(newOrder)
             })
-                .then(function (response) {
+                .then((response) => {
                     if (!response.ok) {
                         throw new Error("Order was not saved");
                     }
@@ -234,7 +234,7 @@ const app = createApp({
                 })
                 .then(() => {
                     // 4. PUT the new number of spaces for every lesson in the order
-                    let updates = items.map(function (item) {
+                    let updates = items.map((item) => {
                         return fetch(API_URL + "/lessons/" + item.lessonId, {
                             method: "PUT",
                             headers: { "Content-Type": "application/json" },
