@@ -22,7 +22,8 @@ const app = createApp({
             selectedTeacher: "",
             order: { name: "", phone: "" },
             orderMessage: "",
-            errorMessage: ""
+            errorMessage: "",
+            loading: true     // true until the first lessons arrive from the server
         };
     },
 
@@ -83,10 +84,12 @@ const app = createApp({
                 .then((data) => {
                     this.lessons = data;
                     this.errorMessage = "";
+                    this.loading = false;
                 })
                 .catch((error) => {
                     console.log(error);
                     this.errorMessage = "Could not load lessons from the server.";
+                    this.loading = false;
                 });
         },
 

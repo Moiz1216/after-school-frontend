@@ -18,11 +18,14 @@
 <div id="app" class="container py-4">
 
     <!-- ===== Header (always visible) ===== -->
-    <header class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h3 m-0"><i class="fa fa-graduation-cap"></i> {{ sitename }}</h1>
+    <header class="site-header d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 m-0"><i class="fa fa-graduation-cap"></i> {{ sitename }}</h1>
+            <p class="m-0 tagline">Clubs and classes for after the school day. Pick a lesson and book a space.</p>
+        </div>
 
         <!-- Cart button: only enabled when the cart has something (or when we are on the cart page) -->
-        <button class="btn btn-primary" v-on:click="toggleCart" v-bind:disabled="cart.length === 0 && showCart === false">
+        <button class="btn btn-light cart-button" v-on:click="toggleCart" v-bind:disabled="cart.length === 0 && showCart === false">
             <i class="fa" v-bind:class="showCart ? 'fa-arrow-left' : 'fa-shopping-cart'"></i>
             {{ showCart ? 'Back to lessons' : 'Cart (' + cart.length + ')' }}
         </button>
@@ -73,20 +76,29 @@
         </div>
 
         <p v-if="errorMessage" class="alert alert-danger">{{ errorMessage }}</p>
-        <p v-if="sortedLessons.length === 0 && !errorMessage">No lessons found.</p>
+        <!-- Shown while the server is waking up and the lessons are on their way -->
+        <p v-if="loading" class="alert alert-info">
+            <i class="fa fa-spinner fa-spin"></i> Loading lessons from the server...
+        </p>
+        <p v-if="sortedLessons.length === 0 && !errorMessage && !loading">No lessons found.</p>
 
         <!-- Lesson list (v-for) -->
         <div class="row g-4">
             <div class="col-sm-6 col-lg-4" v-for="lesson in sortedLessons" v-bind:key="lesson._id">
-                <div class="card h-100 shadow-sm">
+                <div class="card lesson-card h-100 shadow-sm">
                     <img class="card-img-top" v-bind:src="imageUrl(lesson)" v-bind:alt="lesson.topic">
                     <div class="card-body">
                         <h2 class="h5 card-title">
                             <i class="fa" v-bind:class="lesson.icon"></i> {{ lesson.topic }}
                         </h2>
-                        <p class="mb-1"><b>Location:</b> {{ lesson.location }}</p>
-                        <p class="mb-1"><b>Price:</b> £{{ lesson.price }}</p>
-                        <p class="mb-1"><b>Spaces:</b> {{ spacesLeft(lesson) }}</p>
+                        <p class="mb-1"><i class="fa fa-map-marker"></i> <b>Location:</b> {{ lesson.location }}</p>
+                        <p class="mb-1"><i class="fa fa-tag"></i> <b>Price:</b> <span class="price">£{{ lesson.price }}</span></p>
+                        <p class="mb-1">
+                            <i class="fa fa-users"></i> <b>Spaces:</b>
+                            <span class="badge" v-bind:class="spacesLeft(lesson) === 0 ? 'bg-secondary' : 'bg-success'">
+                                {{ spacesLeft(lesson) }}
+                            </span>
+                        </p>
                         <p class="mb-3 text-muted small" v-if="teacherName(lesson)">
                             <i class="fa fa-user"></i> {{ teacherName(lesson) }}
                         </p>
@@ -104,7 +116,7 @@
 
     <!-- ===================== CART PAGE ===================== -->
     <div v-else>
-        <h2 class="h4 mb-3">Shopping Cart</h2>
+        <h2 class="h4 mb-3"><i class="fa fa-shopping-cart"></i> Shopping Cart</h2>
 
         <!-- Order confirmation message -->
         <p v-if="orderMessage" class="alert alert-success">{{ orderMessage }}</p>
@@ -148,6 +160,10 @@
             </button>
         </div>
     </div>
+
+    <footer class="text-center text-muted small mt-5">
+        After-School Lessons &middot; CST3144 coursework &middot; M01039431
+    </footer>
 
 </div>
 
